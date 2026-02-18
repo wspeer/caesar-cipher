@@ -283,6 +283,95 @@
       font-family: sans-serif;
       font-size: 0.95rem;
     }
+
+    /* ── Frequency Analysis ── */
+    textarea {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 0.5rem;
+      font-size: 0.95rem;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.04em;
+      resize: vertical;
+      min-height: 7rem;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { outline: none; border-color: #7c3aed; }
+
+    .sort-btns {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.1rem;
+    }
+    .sort-btn {
+      padding: 0.4rem 0.9rem;
+      border: 2px solid #7c3aed;
+      border-radius: 0.4rem;
+      background: white;
+      color: #7c3aed;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sort-btn.active, .sort-btn:hover { background: #7c3aed; color: white; }
+
+    .freq-table { width: 100%; border-collapse: collapse; }
+    .freq-table th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+      border-bottom: 2px solid #e2e8f0;
+      border-left: none; border-right: none; border-top: none;
+      background: #f8fafc;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    .freq-table td {
+      padding: 0.45rem 0.75rem;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      font-family: 'Courier New', monospace;
+      font-size: 0.95rem;
+      text-align: left;
+    }
+    .freq-table tr:last-child td { border-bottom: none; }
+    .freq-table tr.zero-row td { color: #cbd5e1; }
+    .freq-table tr.zero-row .freq-bar-inner { background: #e2e8f0; }
+
+    .freq-letter { font-size: 1.2rem; font-weight: 800; color: #1e40af; width: 3rem; }
+    .freq-count  { width: 5rem; color: #334155; }
+    .freq-pct    { width: 6rem; color: #334155; text-align: right !important; font-variant-numeric: tabular-nums; }
+    .freq-bar-cell { }
+    .freq-bar-outer {
+      background: #f1f5f9;
+      border-radius: 999px;
+      height: 0.65rem;
+      min-width: 3rem;
+      overflow: hidden;
+    }
+    .freq-bar-inner {
+      background: #7c3aed;
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .freq-stats {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: #64748b;
+      padding-top: 0.75rem;
+      border-top: 1px solid #f1f5f9;
+      margin-top: 0.5rem;
+    }
+    .freq-stats strong { color: #1e293b; }
   </style>
 </head>
 <body>
@@ -299,6 +388,7 @@
 <div class="tabs">
   <button class="tab-btn active" onclick="showTab('encrypt')">🔒 Encrypt</button>
   <button class="tab-btn" onclick="showTab('decrypt')">🔓 Decrypt</button>
+  <button class="tab-btn" onclick="showTab('freq')">📊 Frequency Analysis</button>
 </div>
 
 <!-- ENCRYPT SECTION -->
@@ -414,6 +504,56 @@
 
 </div><!-- /decrypt-section -->
 
+<!-- FREQUENCY ANALYSIS SECTION -->
+<div id="freq-section" class="section">
+
+  <div class="card">
+    <div class="card-title">Frequency Analysis <span class="badge" style="background:#ede9fe;color:#5b21b6;">Analyse</span></div>
+
+    <div class="field">
+      <label for="freq-text">Ciphertext</label>
+      <textarea id="freq-text" placeholder="Paste your ciphertext here…"
+                oninput="updateFreq()"></textarea>
+    </div>
+
+    <div class="tip">
+      In English, <strong>E, T, A, O, I, N</strong> are the most common letters.
+      If one letter dominates your ciphertext, it likely maps to <strong>E</strong>.
+      Use the sort buttons below to spot patterns quickly.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Letter Frequencies</div>
+
+    <div class="sort-btns">
+      <button class="sort-btn active" data-sort="alpha-asc"  onclick="setFreqSort('alpha-asc')">A → Z</button>
+      <button class="sort-btn"        data-sort="alpha-desc" onclick="setFreqSort('alpha-desc')">Z → A</button>
+      <button class="sort-btn"        data-sort="pct-desc"   onclick="setFreqSort('pct-desc')">% High → Low</button>
+      <button class="sort-btn"        data-sort="pct-asc"    onclick="setFreqSort('pct-asc')">% Low → High</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="freq-table">
+        <thead>
+          <tr>
+            <th class="freq-letter">Letter</th>
+            <th class="freq-count">Count</th>
+            <th class="freq-pct">Percentage</th>
+            <th class="freq-bar-cell">Distribution</th>
+          </tr>
+        </thead>
+        <tbody id="freq-tbody">
+          <tr><td colspan="4" class="empty-msg">Paste ciphertext above to see letter frequencies.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="freq-stats" id="freq-stats"></div>
+  </div>
+
+</div><!-- /freq-section -->
+
 <script>
   /* ── constants ── */
   const ALP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -433,12 +573,12 @@
   }
 
   /* ── Tab switching ── */
+  const TAB_ORDER = ['encrypt', 'decrypt', 'freq'];
   function showTab(tab) {
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(tab + '-section').classList.add('active');
-    const idx = tab === 'encrypt' ? 0 : 1;
-    document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+    document.querySelectorAll('.tab-btn')[TAB_ORDER.indexOf(tab)].classList.add('active');
   }
 
   /* ── Shift controls ── */
@@ -561,6 +701,74 @@
         <th class="row-lbl">New Letter</th>${ltrCells.join('')}
       </tr>
     </tbody>`;
+  }
+
+  /* ── Frequency Analysis ── */
+  let freqSortMode = 'alpha-asc';
+
+  function setFreqSort(mode) {
+    freqSortMode = mode;
+    document.querySelectorAll('.sort-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.sort === mode);
+    });
+    updateFreq();
+  }
+
+  function updateFreq() {
+    const text = document.getElementById('freq-text').value.toUpperCase();
+    const counts = {};
+    for (const c of ALP) counts[c] = 0;
+    let total = 0;
+    for (const ch of text) {
+      if (counts[ch] !== undefined) { counts[ch]++; total++; }
+    }
+
+    const tbody   = document.getElementById('freq-tbody');
+    const statsEl = document.getElementById('freq-stats');
+
+    if (total === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" class="empty-msg">Paste ciphertext above to see letter frequencies.</td></tr>`;
+      statsEl.innerHTML = '';
+      return;
+    }
+
+    const entries = ALP.split('').map(l => ({
+      letter: l,
+      count:  counts[l],
+      pct:    counts[l] / total * 100,
+    }));
+
+    switch (freqSortMode) {
+      case 'alpha-asc':  entries.sort((a, b) => a.letter.localeCompare(b.letter)); break;
+      case 'alpha-desc': entries.sort((a, b) => b.letter.localeCompare(a.letter)); break;
+      case 'pct-asc':    entries.sort((a, b) => a.pct - b.pct  || a.letter.localeCompare(b.letter)); break;
+      case 'pct-desc':   entries.sort((a, b) => b.pct - a.pct  || a.letter.localeCompare(b.letter)); break;
+    }
+
+    const maxPct = Math.max(...entries.map(e => e.pct));
+
+    tbody.innerHTML = entries.map(e => {
+      const barWidth = maxPct > 0 ? (e.pct / maxPct * 100).toFixed(1) : 0;
+      const zeroClass = e.count === 0 ? ' class="zero-row"' : '';
+      return `<tr${zeroClass}>
+        <td class="freq-letter">${e.letter}</td>
+        <td class="freq-count">${e.count}</td>
+        <td class="freq-pct">${e.pct.toFixed(2)}%</td>
+        <td class="freq-bar-cell">
+          <div class="freq-bar-outer">
+            <div class="freq-bar-inner" style="width:${barWidth}%"></div>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    const top = entries.slice().sort((a, b) => b.count - a.count)[0];
+    const distinct = entries.filter(e => e.count > 0).length;
+    statsEl.innerHTML = `
+      <span>Total letters: <strong>${total}</strong></span>
+      <span>Most frequent: <strong>${top.letter}</strong> (${top.pct.toFixed(2)}%)</span>
+      <span>Distinct letters used: <strong>${distinct}</strong> / 26</span>
+    `;
   }
 
   /* Initial render */
