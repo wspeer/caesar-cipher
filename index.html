@@ -201,6 +201,30 @@
     }
     .encrypt-result .result-label { color: #166534; }
     .decrypt-result .result-label { color: #9a3412; }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.3rem;
+    }
+    .copy-btn {
+      padding: 0.2rem 0.65rem;
+      border: 1.5px solid currentColor;
+      border-radius: 0.3rem;
+      background: transparent;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, opacity 0.15s;
+      opacity: 0.7;
+    }
+    .copy-btn:hover:not(:disabled) { opacity: 1; }
+    .copy-btn:disabled { opacity: 0.25; cursor: default; }
+    .encrypt-result .copy-btn { color: #166534; }
+    .decrypt-result .copy-btn { color: #9a3412; }
     .result-text {
       font-family: 'Courier New', monospace;
       font-size: 1.4rem;
@@ -430,7 +454,10 @@
   <div class="card">
     <div class="card-title">Result</div>
     <div class="result-box encrypt-result">
-      <div class="result-label">Ciphertext</div>
+      <div class="result-header">
+        <div class="result-label">Ciphertext</div>
+        <button class="copy-btn" id="copy-cipher" onclick="copyResult('cipher-result','copy-cipher')" disabled>Copy</button>
+      </div>
       <div class="result-text" id="cipher-result">&mdash;</div>
     </div>
   </div>
@@ -488,7 +515,10 @@
   <div class="card">
     <div class="card-title">Result</div>
     <div class="result-box decrypt-result">
-      <div class="result-label">Decrypted Text</div>
+      <div class="result-header">
+        <div class="result-label">Decrypted Text</div>
+        <button class="copy-btn" id="copy-plain" onclick="copyResult('plain-result','copy-plain')" disabled>Copy</button>
+      </div>
       <div class="result-text" id="plain-result">&mdash;</div>
     </div>
   </div>
@@ -613,6 +643,7 @@
     const cipher = (cipherLetters.match(/.{1,5}/g) || []).join(' ');
 
     document.getElementById('cipher-result').textContent = cipher || '—';
+    document.getElementById('copy-cipher').disabled = !cipher;
     renderTable('encrypt-table', rows, 'Enter plaintext above to see each step.');
   }
 
@@ -645,6 +676,7 @@
     }
 
     document.getElementById('plain-result').textContent = plain || '—';
+    document.getElementById('copy-plain').disabled = !plain;
     renderTable('decrypt-table', rows, 'Enter ciphertext above to see each step.');
   }
 
@@ -692,6 +724,17 @@
         <th class="row-lbl">New Letter</th>${ltrCells.join('')}
       </tr>
     </tbody>`;
+  }
+
+  /* ── Copy to clipboard ── */
+  function copyResult(textId, btnId) {
+    const text = document.getElementById(textId).textContent;
+    if (!text || text === '—') return;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById(btnId);
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
   }
 
   /* ── Frequency Analysis ── */
