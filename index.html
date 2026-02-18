@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caesar Cipher Practice</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      color: #1e293b;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: white;
+      padding: 2rem 1.5rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 800; letter-spacing: -0.01em; }
+    header p { margin-top: 0.4rem; opacity: 0.85; font-size: 1rem; }
+
+    /* ── Alphabet strip ── */
+    .alpha-strip {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.2rem;
+      padding: 0.9rem 1rem;
+      background: #1e3a8a;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .alpha-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(255,255,255,0.12);
+      border-radius: 0.35rem;
+      padding: 0.25rem 0.35rem;
+      min-width: 2rem;
+    }
+    .alpha-cell .ac-letter { font-weight: 700; font-size: 0.85rem; color: #fff; line-height: 1.2; }
+    .alpha-cell .ac-num { font-size: 0.65rem; color: #bfdbfe; line-height: 1.2; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 1.5rem 1rem 0.5rem;
+    }
+    .tab-btn {
+      padding: 0.65rem 2rem;
+      border: 2px solid #2563eb;
+      border-radius: 0.5rem;
+      background: white;
+      color: #2563eb;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active, .tab-btn:hover { background: #2563eb; color: white; }
+
+    /* ── Sections ── */
+    .section {
+      display: none;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 1rem 1rem 3rem;
+    }
+    .section.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: white;
+      border-radius: 0.75rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card-title .badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Form controls ── */
+    .field { margin-bottom: 1rem; }
+    .field label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: #475569;
+      margin-bottom: 0.35rem;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 0.5rem;
+      font-size: 1.05rem;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.05em;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus { outline: none; border-color: #2563eb; }
+
+    /* ── Shift row ── */
+    .shift-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .shift-row .tick { font-size: 0.8rem; color: #94a3b8; }
+    input[type="range"] {
+      flex: 1;
+      min-width: 120px;
+      height: 6px;
+      cursor: pointer;
+    }
+    #shift-slider { accent-color: #2563eb; }
+    #decrypt-slider { accent-color: #dc2626; }
+
+    .shift-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #1e40af;
+      min-width: 2.5rem;
+      text-align: center;
+    }
+    input[type="number"] {
+      width: 4.5rem;
+      padding: 0.4rem 0.5rem;
+      text-align: center;
+      border: 2px solid #e2e8f0;
+      border-radius: 0.4rem;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    input[type="number"]:focus { outline: none; border-color: #2563eb; }
+
+    /* ── Letter slider display ── */
+    .letter-hero {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .big-letter {
+      font-size: 2.8rem;
+      font-weight: 900;
+      width: 5rem;
+      height: 5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.75rem;
+      background: #fef2f2;
+      border: 3px solid #fca5a5;
+      color: #b91c1c;
+      transition: background 0.15s, color 0.15s;
+    }
+    .letter-meta { display: flex; flex-direction: column; gap: 0.3rem; }
+    .letter-meta .lm-name { font-size: 1.05rem; font-weight: 600; }
+    .letter-meta .lm-val { color: #64748b; font-size: 0.9rem; }
+
+    .slider-track-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-family: 'Courier New', monospace;
+      margin-top: 0.25rem;
+      user-select: none;
+    }
+
+    /* ── Result box ── */
+    .result-box {
+      border-radius: 0.6rem;
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 1rem;
+    }
+    .result-box.encrypt-result { background: #f0fdf4; border: 2px solid #86efac; }
+    .result-box.decrypt-result { background: #fff7ed; border: 2px solid #fed7aa; }
+    .result-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.3rem;
+    }
+    .encrypt-result .result-label { color: #166534; }
+    .decrypt-result .result-label { color: #9a3412; }
+    .result-text {
+      font-family: 'Courier New', monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      word-break: break-all;
+    }
+    .encrypt-result .result-text { color: #15803d; }
+    .decrypt-result .result-text { color: #b45309; }
+
+    /* ── Tip ── */
+    .tip {
+      background: #eff6ff;
+      border-left: 4px solid #3b82f6;
+      padding: 0.7rem 1rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      font-size: 0.85rem;
+      color: #1e40af;
+      line-height: 1.5;
+    }
+
+    /* ── Step table ── */
+    .table-wrap { overflow-x: auto; }
+    table {
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    td, th {
+      padding: 0.6rem 0.85rem;
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      font-size: 0.95rem;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Row label cells (first column) */
+    .row-lbl {
+      text-align: left;
+      white-space: nowrap;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.6rem 1rem;
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      border-right: 2px solid #cbd5e1;
+    }
+
+    /* Row theming */
+    tr.r-orig td, tr.r-orig th { background: #f8fafc; color: #334155; font-weight: 700; font-size: 1.05rem; }
+    tr.r-num td, tr.r-num th { background: #faf5ff; color: #6d28d9; }
+    tr.r-form td, tr.r-form th { background: #fffbeb; color: #92400e; font-size: 0.82rem; }
+    tr.r-res td, tr.r-res th { background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 1.05rem; }
+    tr.r-ltr td, tr.r-ltr th { background: #f0fdf4; color: #15803d; font-weight: 700; font-size: 1.1rem; }
+    tr.r-skip td, tr.r-skip th { background: #f8fafc !important; color: #94a3b8 !important;
+      font-style: italic; font-weight: normal !important; font-size: 0.9rem !important; }
+
+    /* Skip column cells inside normal rows */
+    td.skipped { background: #f8fafc !important; color: #94a3b8 !important;
+      font-style: italic; font-size: 0.82rem !important; }
+
+    .empty-msg {
+      padding: 2rem;
+      text-align: center;
+      color: #94a3b8;
+      font-family: sans-serif;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Caesar Cipher Practice</h1>
+  <p>Encipher and decipher messages step by step</p>
+</header>
+
+<!-- Alphabet reference strip -->
+<div class="alpha-strip" id="alpha-strip"></div>
+
+<!-- Tab nav -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('encrypt')">🔒 Encrypt</button>
+  <button class="tab-btn" onclick="showTab('decrypt')">🔓 Decrypt</button>
+</div>
+
+<!-- ENCRYPT SECTION -->
+<div id="encrypt-section" class="section active">
+
+  <div class="card">
+    <div class="card-title">Encrypt a Message <span class="badge">Encipher</span></div>
+
+    <div class="field">
+      <label for="plain-text">Plaintext</label>
+      <input type="text" id="plain-text" maxlength="60"
+             placeholder="e.g. Hello World"
+             oninput="updateEncrypt()" />
+    </div>
+
+    <div class="field">
+      <label>Shift Amount &mdash;
+        <strong id="shift-val-label" style="color:#1e40af;font-size:1.1em;">3</strong>
+      </label>
+      <div class="shift-row">
+        <span class="tick">1</span>
+        <input type="range" id="shift-slider" min="1" max="25" value="3"
+               oninput="onShiftSlider()" />
+        <span class="tick">25</span>
+        <input type="number" id="shift-num" min="1" max="25" value="3"
+               oninput="onShiftNum()" />
+      </div>
+    </div>
+
+    <div class="tip">
+      <strong>Formula:</strong> For each letter, compute
+      <code>(letterNumber + shift) mod 26</code> then convert back to a letter.
+      Non-letter characters pass through unchanged.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step-by-Step Breakdown</div>
+    <div class="table-wrap">
+      <table id="encrypt-table">
+        <tbody>
+          <tr><td class="empty-msg">Enter plaintext above to see each step.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Result</div>
+    <div class="result-box encrypt-result">
+      <div class="result-label">Ciphertext</div>
+      <div class="result-text" id="cipher-result">&mdash;</div>
+    </div>
+  </div>
+
+</div><!-- /encrypt-section -->
+
+<!-- DECRYPT SECTION -->
+<div id="decrypt-section" class="section">
+
+  <div class="card">
+    <div class="card-title">Decrypt a Message <span class="badge">Decipher</span></div>
+
+    <div class="field">
+      <label for="cipher-text">Ciphertext</label>
+      <input type="text" id="cipher-text" maxlength="60"
+             placeholder="e.g. Khoor Zruog"
+             oninput="updateDecrypt()" />
+    </div>
+
+    <div class="field">
+      <label>Subtract Letter &mdash; slide to try different shifts</label>
+      <div class="letter-hero">
+        <div class="big-letter" id="sub-letter-display">A</div>
+        <div class="letter-meta">
+          <span class="lm-name">Subtracting: <strong id="sub-letter-name">A</strong></span>
+          <span class="lm-val">= <strong id="sub-letter-num">0</strong> &nbsp;
+            &rarr; subtract <strong id="sub-letter-num2">0</strong> from each letter number</span>
+        </div>
+      </div>
+      <input type="range" id="decrypt-slider" min="0" max="25" value="0"
+             oninput="updateDecrypt()" style="width:100%;" />
+      <div class="slider-track-labels">
+        <span>A=0</span><span>E=4</span><span>J=9</span><span>N=13</span><span>R=17</span><span>W=22</span><span>Z=25</span>
+      </div>
+    </div>
+
+    <div class="tip">
+      <strong>Formula:</strong> For each letter, compute
+      <code>(letterNumber &minus; subtractValue + 26) mod 26</code> then convert back.
+      Slide through A&ndash;Z until you find readable plaintext!
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step-by-Step Breakdown</div>
+    <div class="table-wrap">
+      <table id="decrypt-table">
+        <tbody>
+          <tr><td class="empty-msg">Enter ciphertext above to see each step.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Result</div>
+    <div class="result-box decrypt-result">
+      <div class="result-label">Decrypted Text</div>
+      <div class="result-text" id="plain-result">&mdash;</div>
+    </div>
+  </div>
+
+</div><!-- /decrypt-section -->
+
+<script>
+  /* ── constants ── */
+  const ALP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  function charNum(ch) { return ch.toUpperCase().charCodeAt(0) - 65; }
+  function numChar(n)  { return ALP[((n % 26) + 26) % 26]; }
+  function isAlpha(ch) { return /[a-zA-Z]/.test(ch); }
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* ── Build alphabet reference strip ── */
+  const strip = document.getElementById('alpha-strip');
+  for (let i = 0; i < 26; i++) {
+    const div = document.createElement('div');
+    div.className = 'alpha-cell';
+    div.innerHTML = `<span class="ac-letter">${ALP[i]}</span><span class="ac-num">${i}</span>`;
+    strip.appendChild(div);
+  }
+
+  /* ── Tab switching ── */
+  function showTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tab + '-section').classList.add('active');
+    const idx = tab === 'encrypt' ? 0 : 1;
+    document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  }
+
+  /* ── Shift controls ── */
+  function onShiftSlider() {
+    const v = parseInt(document.getElementById('shift-slider').value);
+    document.getElementById('shift-num').value = v;
+    document.getElementById('shift-val-label').textContent = v;
+    updateEncrypt();
+  }
+  function onShiftNum() {
+    let v = parseInt(document.getElementById('shift-num').value) || 1;
+    v = Math.min(25, Math.max(1, v));
+    document.getElementById('shift-num').value = v;
+    document.getElementById('shift-slider').value = v;
+    document.getElementById('shift-val-label').textContent = v;
+    updateEncrypt();
+  }
+
+  /* ── Encrypt ── */
+  function updateEncrypt() {
+    const text  = document.getElementById('plain-text').value;
+    const shift = parseInt(document.getElementById('shift-slider').value);
+    document.getElementById('shift-val-label').textContent = shift;
+
+    let cipher = '';
+    const rows = [];
+
+    for (const ch of text) {
+      if (isAlpha(ch)) {
+        const U    = ch.toUpperCase();
+        const n    = charNum(U);
+        const newN = (n + shift) % 26;
+        const newL = numChar(newN);
+        const outL = ch === U ? newL : newL.toLowerCase();
+        cipher += outL;
+        rows.push({ orig: U, n, formula: `(${n} + ${shift}) mod 26`, newN, newL });
+      } else {
+        cipher += ch;
+        rows.push({ orig: ch, skip: true });
+      }
+    }
+
+    document.getElementById('cipher-result').textContent = cipher || '—';
+    renderTable('encrypt-table', rows, 'Enter plaintext above to see each step.');
+  }
+
+  /* ── Decrypt ── */
+  function updateDecrypt() {
+    const sv   = parseInt(document.getElementById('decrypt-slider').value);
+    const sLtr = ALP[sv];
+    document.getElementById('sub-letter-display').textContent = sLtr;
+    document.getElementById('sub-letter-name').textContent    = sLtr;
+    document.getElementById('sub-letter-num').textContent     = sv;
+    document.getElementById('sub-letter-num2').textContent    = sv;
+
+    const text  = document.getElementById('cipher-text').value;
+    let plain = '';
+    const rows  = [];
+
+    for (const ch of text) {
+      if (isAlpha(ch)) {
+        const U    = ch.toUpperCase();
+        const n    = charNum(U);
+        const newN = ((n - sv) % 26 + 26) % 26;
+        const newL = numChar(newN);
+        const outL = ch === U ? newL : newL.toLowerCase();
+        plain += outL;
+        rows.push({ orig: U, n, formula: `(${n} − ${sv} + 26) mod 26`, newN, newL });
+      } else {
+        plain += ch;
+        rows.push({ orig: ch, skip: true });
+      }
+    }
+
+    document.getElementById('plain-result').textContent = plain || '—';
+    renderTable('decrypt-table', rows, 'Enter ciphertext above to see each step.');
+  }
+
+  /* ── Shared table renderer ── */
+  function renderTable(tableId, rows, emptyMsg) {
+    const table = document.getElementById(tableId);
+    if (!rows.length) {
+      table.innerHTML = `<tbody><tr><td class="empty-msg">${emptyMsg}</td></tr></tbody>`;
+      return;
+    }
+
+    const origCells = [], numCells = [], formCells = [], resCells = [], ltrCells = [];
+
+    for (const r of rows) {
+      if (r.skip) {
+        const ch = r.orig === ' ' ? '&nbsp;&middot;&nbsp;' : esc(r.orig);
+        origCells.push(`<td class="skipped">${ch}</td>`);
+        numCells.push(`<td class="skipped">—</td>`);
+        formCells.push(`<td class="skipped">—</td>`);
+        resCells.push(`<td class="skipped">—</td>`);
+        ltrCells.push(`<td class="skipped">${ch}</td>`);
+      } else {
+        origCells.push(`<td>${r.orig}</td>`);
+        numCells.push(`<td>${r.orig}&nbsp;=&nbsp;${r.n}</td>`);
+        formCells.push(`<td>${r.formula}</td>`);
+        resCells.push(`<td>${r.newN}</td>`);
+        ltrCells.push(`<td>${r.newL}</td>`);
+      }
+    }
+
+    table.innerHTML = `<tbody>
+      <tr class="r-orig">
+        <th class="row-lbl">Original Letter</th>${origCells.join('')}
+      </tr>
+      <tr class="r-num">
+        <th class="row-lbl">Letter → Number</th>${numCells.join('')}
+      </tr>
+      <tr class="r-form">
+        <th class="row-lbl">Modular Operation</th>${formCells.join('')}
+      </tr>
+      <tr class="r-res">
+        <th class="row-lbl">New Number</th>${resCells.join('')}
+      </tr>
+      <tr class="r-ltr">
+        <th class="row-lbl">New Letter</th>${ltrCells.join('')}
+      </tr>
+    </tbody>`;
+  }
+
+  /* Initial render */
+  updateEncrypt();
+  updateDecrypt();
+</script>
+</body>
+</html>
