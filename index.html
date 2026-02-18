@@ -112,17 +112,6 @@
       color: #475569;
       margin-bottom: 0.35rem;
     }
-    input[type="text"] {
-      width: 100%;
-      padding: 0.7rem 0.9rem;
-      border: 2px solid #e2e8f0;
-      border-radius: 0.5rem;
-      font-size: 1.05rem;
-      font-family: 'Courier New', monospace;
-      letter-spacing: 0.05em;
-      transition: border-color 0.15s;
-    }
-    input[type="text"]:focus { outline: none; border-color: #2563eb; }
 
     /* ── Shift row ── */
     .shift-row {
@@ -297,7 +286,9 @@
       min-height: 7rem;
       transition: border-color 0.15s;
     }
-    textarea:focus { outline: none; border-color: #7c3aed; }
+    textarea:focus        { outline: none; border-color: #7c3aed; }
+    #plain-text:focus     { border-color: #2563eb; }
+    #cipher-text:focus    { border-color: #dc2626; }
 
     .sort-btns {
       display: flex;
@@ -399,9 +390,9 @@
 
     <div class="field">
       <label for="plain-text">Plaintext</label>
-      <input type="text" id="plain-text" maxlength="60"
-             placeholder="e.g. Hello World"
-             oninput="updateEncrypt()" />
+      <textarea id="plain-text"
+                placeholder="e.g. Hello World — punctuation and spaces will be stripped"
+                oninput="updateEncrypt()"></textarea>
     </div>
 
     <div class="field">
@@ -421,7 +412,7 @@
     <div class="tip">
       <strong>Formula:</strong> For each letter, compute
       <code>(letterNumber + shift) mod 26</code> then convert back to a letter.
-      Non-letter characters pass through unchanged.
+      Spaces and punctuation are stripped; ciphertext is grouped into <strong>5-letter blocks</strong>.
     </div>
   </div>
 
@@ -454,9 +445,9 @@
 
     <div class="field">
       <label for="cipher-text">Ciphertext</label>
-      <input type="text" id="cipher-text" maxlength="60"
-             placeholder="e.g. Khoor Zruog"
-             oninput="updateDecrypt()" />
+      <textarea id="cipher-text"
+                placeholder="e.g. KHOOR ZRUOG"
+                oninput="updateDecrypt()"></textarea>
     </div>
 
     <div class="field">
@@ -603,7 +594,7 @@
     const shift = parseInt(document.getElementById('shift-slider').value);
     document.getElementById('shift-val-label').textContent = shift;
 
-    let cipher = '';
+    let cipherLetters = '';
     const rows = [];
 
     for (const ch of text) {
@@ -612,14 +603,14 @@
         const n    = charNum(U);
         const newN = (n + shift) % 26;
         const newL = numChar(newN);
-        const outL = ch === U ? newL : newL.toLowerCase();
-        cipher += outL;
+        cipherLetters += newL;
         rows.push({ orig: U, n, formula: `(${n} + ${shift}) mod 26`, newN, newL });
-      } else {
-        cipher += ch;
-        rows.push({ orig: ch, skip: true });
       }
+      // non-alpha characters are stripped silently
     }
+
+    // Group into 5-letter blocks
+    const cipher = (cipherLetters.match(/.{1,5}/g) || []).join(' ');
 
     document.getElementById('cipher-result').textContent = cipher || '—';
     renderTable('encrypt-table', rows, 'Enter plaintext above to see each step.');
